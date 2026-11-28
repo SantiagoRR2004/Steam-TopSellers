@@ -30,26 +30,31 @@ jobs:
 
       - name: Commit and push changes
         run: |
-          git config --local user.email "90837+bgilmore@users.noreply.github.com"
-          git config --local user.name "bgilmore"
+          RANDOM_COLLABORATOR_ID=$(jq -r 'keys[]' steamCollaborators.json | shuf -n 1)
+
+          RANDOM_COLLABORATOR=$(jq -r --arg id "$RANDOM_COLLABORATOR_ID" '
+              .[$id] | "\(.username) \(.emailAddress)"
+          ' steamCollaborators.json)
+
+          read -r username email <<< "$RANDOM_COLLABORATOR"
+
+          git config --local user.email "$email"
+          git config --local user.name "$username"
+
           if ! git diff --quiet; then
             git add .
-            git commit \
-              -m "chore: Update videogames.json [GitHub Action]" \
-              -m "$(cat <<'EOF'
-          Co-authored-by: casieber <5363253+casieber@users.noreply.github.com>
-          Co-authored-by: charleslvalve <55813982+charleslvalve@users.noreply.github.com>
-          Co-authored-by: danieljennings <582974+danieljennings@users.noreply.github.com>
-          Co-authored-by: kisak-valve <24358216+kisak-valve@users.noreply.github.com>
-          Co-authored-by: mikela-valve <49570952+mikela-valve@users.noreply.github.com>
-          Co-authored-by: MrSchism <3085862+MrSchism@users.noreply.github.com>
-          Co-authored-by: Nephyrin <965090+Nephyrin@users.noreply.github.com>
-          Co-authored-by: Plagman <529930+Plagman@users.noreply.github.com>
-          Co-authored-by: SantiagoRR2004 <114857078+SantiagoRR2004@users.noreply.github.com>
-          Co-authored-by: GitHub Action <action@github.com>
-          EOF
-          )"
-              git push
+
+            MESSAGE=$'chore: Update videogames.json [GitHub Action]\n'
+
+            while read -r id username email; do
+                MESSAGE+=$'\nCo-authored-by: '"$username <$email>"
+            done < <(jq -r --arg id "$RANDOM_COLLABORATOR_ID" 'to_entries[] | select(.key != $id) | "\(.key) \(.value.username) \(.value.emailAddress)"' steamCollaborators.json)
+
+            MESSAGE+=$'\nCo-authored-by: SantiagoRR2004 <114857078+SantiagoRR2004@users.noreply.github.com>'
+            MESSAGE+=$'\nCo-authored-by: GitHub Action <action@github.com>'
+
+            git commit -m "$MESSAGE"
+            git push
           else
             echo "No changes to push."
           fi
