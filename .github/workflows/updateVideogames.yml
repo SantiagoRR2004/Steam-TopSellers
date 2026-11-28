@@ -76,7 +76,7 @@ jobs:
             --base main \
             --head "$BRANCH" \
             --title "chore: Automated videogames update" \
-            --body "Automated daily update of videogames data."
+            --body ""
 
       - name: Merge Pull Request
         env:
