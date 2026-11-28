@@ -59,7 +59,7 @@ jobs:
             MESSAGE+=$'\nCo-authored-by: GitHub Action <action@github.com>'
 
             git commit -m "$MESSAGE"
-            git push --set-upstream origin "$BRANCH"
+            git push --force origin "$BRANCH"
           else
             echo "No changes to push."
           fi
