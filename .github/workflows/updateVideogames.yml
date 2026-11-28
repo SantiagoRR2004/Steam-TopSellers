@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: write
+  pull-requests: write
 
 jobs:
   build:
@@ -30,6 +31,8 @@ jobs:
 
       - name: Commit and push changes
         run: |
+          BRANCH="dailyTopVideogames"
+
           RANDOM_COLLABORATOR_ID=$(jq -r 'keys[]' steamCollaborators.json | shuf -n 1)
 
           RANDOM_COLLABORATOR=$(jq -r --arg id "$RANDOM_COLLABORATOR_ID" '
@@ -41,7 +44,9 @@ jobs:
           git config --local user.email "$email"
           git config --local user.name "$username"
 
-          if ! git diff --quiet; then
+          git checkout -B "$BRANCH"
+
+          if ! git diff --quiet || [ -n "$(git ls-files --others --exclude-standard)" ]; then
             git add .
 
             MESSAGE=$'chore: Update videogames.json [GitHub Action]\n'
@@ -54,9 +59,31 @@ jobs:
             MESSAGE+=$'\nCo-authored-by: GitHub Action <action@github.com>'
 
             git commit -m "$MESSAGE"
-            git push
+            git push --force origin "$BRANCH"
           else
             echo "No changes to push."
           fi
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Create Pull Request
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          BRANCH="dailyTopVideogames"
+
+          gh pr create \
+            --base main \
+            --head "$BRANCH" \
+            --title "chore: Automated videogames update" \
+            --body ""
+
+      - name: Merge Pull Request
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          BRANCH="dailyTopVideogames"
+
+          gh pr merge "$BRANCH" \
+            --merge \
+            --delete-branch
