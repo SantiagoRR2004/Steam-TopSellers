@@ -30,8 +30,9 @@ jobs:
         run: python dataAcquisition.py
 
       - name: Commit and push changes
+        id: changes
         run: |
-          BRANCH="dailyTopVideogames"
+          BRANCH="dailyTopVideogames-$(date +'%Y-%m-%d')"
 
           RANDOM_COLLABORATOR_ID=$(jq -r 'keys[]' steamCollaborators.json | shuf -n 1)
 
@@ -47,6 +48,7 @@ jobs:
           git checkout -B "$BRANCH"
 
           if ! git diff --quiet || [ -n "$(git ls-files --others --exclude-standard)" ]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
             git add .
 
             MESSAGE=$'chore: Update videogames.json [GitHub Action]\n'
@@ -61,29 +63,22 @@ jobs:
             git commit -m "$MESSAGE"
             git push --force origin "$BRANCH"
           else
+            echo "changed=false" >> "$GITHUB_OUTPUT"
             echo "No changes to push."
           fi
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Create Pull Request
+        if: steps.changes.outputs.changed == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          BRANCH="dailyTopVideogames"
+          BRANCH="dailyTopVideogames-$(date +'%Y-%m-%d')"
 
           gh pr create \
             --base main \
             --head "$BRANCH" \
             --title "chore: Automated videogames update" \
-            --body ""
-
-      - name: Merge Pull Request
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          BRANCH="dailyTopVideogames"
-
-          gh pr merge "$BRANCH" \
-            --merge \
-            --delete-branch
+            --body "" \
+            --assignee "${{ github.repository_owner }}"

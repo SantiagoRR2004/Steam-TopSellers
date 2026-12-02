@@ -109,7 +109,10 @@ def updateVideogames() -> None:
     for i, appid in enumerate(dailyTopSellers, start=1):
         newRow[str(i)] = appid
 
-    df.loc[len(df)] = newRow
+    # Only add the new row is the date is not present
+    if not (df["date"] == str(today)).any():
+        df.loc[len(df)] = newRow
+
     df.to_csv(topSellersFile, index=False)
 
 
