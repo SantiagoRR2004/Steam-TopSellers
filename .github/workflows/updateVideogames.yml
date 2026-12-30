@@ -16,6 +16,9 @@ jobs:
     steps:
       - uses: actions/checkout@v3
 
+      - name: Set branch name
+        run: echo "BRANCH=dailyTopVideogames-$(date +'%Y-%m-%d')" >> "$GITHUB_ENV"
+
       - name: Set up Python
         uses: actions/setup-python@v3
         with:
@@ -27,13 +30,13 @@ jobs:
           pip install requests pandas tqdm
 
       - name: Run dataAcquisition.py
-        run: python dataAcquisition.py
+        run: |
+          git checkout -B "$BRANCH"
+          python dataAcquisition.py
 
       - name: Commit and push changes
         id: changes
         run: |
-          BRANCH="dailyTopVideogames-$(date +'%Y-%m-%d')"
-
           RANDOM_COLLABORATOR_ID=$(jq -r 'keys[]' steamCollaborators.json | shuf -n 1)
 
           RANDOM_COLLABORATOR=$(jq -r --arg id "$RANDOM_COLLABORATOR_ID" '
@@ -44,8 +47,6 @@ jobs:
 
           git config --local user.email "$email"
           git config --local user.name "$username"
-
-          git checkout -B "$BRANCH"
 
           if ! git diff --quiet || [ -n "$(git ls-files --others --exclude-standard)" ]; then
             echo "changed=true" >> "$GITHUB_OUTPUT"
@@ -74,8 +75,6 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          BRANCH="dailyTopVideogames-$(date +'%Y-%m-%d')"
-
           gh pr create \
             --base main \
             --head "$BRANCH" \
