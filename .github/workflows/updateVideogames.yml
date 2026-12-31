@@ -31,7 +31,23 @@ jobs:
 
       - name: Run dataAcquisition.py
         run: |
-          git checkout -B "$BRANCH"
+          PREVIOUS_BRANCH="dailyTopVideogames-$(date -d 'yesterday' +'%Y-%m-%d')"
+
+          # Today's branch already exists: preserve its commits.
+          if git ls-remote --exit-code --heads origin "refs/heads/$BRANCH" >/dev/null; then
+              git fetch origin "$BRANCH"
+              git checkout -B "$BRANCH" FETCH_HEAD
+
+          # Today's branch doesn't exist: initialize it from yesterday.
+          elif git ls-remote --exit-code --heads origin "refs/heads/$PREVIOUS_BRANCH" >/dev/null; then
+              git fetch origin "$PREVIOUS_BRANCH"
+              git checkout -b "$BRANCH" FETCH_HEAD
+
+          # Neither branch exists: start from the current commit.
+          else
+              git checkout -b "$BRANCH"
+          fi
+
           python dataAcquisition.py
 
       - name: Commit and push changes
