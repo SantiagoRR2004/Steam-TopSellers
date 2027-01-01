@@ -229,7 +229,7 @@ def fetchReviews(id: int, videogame: str, forceRefresh: bool = False) -> None:
     Fetches reviews for a given video game from the Steam store
     and saves them as JSONL files.
 
-    https://partner.steamgames.com/doc/store/getreviews
+    https://partner.steamgames.com/doc/webapi/IUserReviewsService#GetAppReviews
 
     Args:
         - id (int): The Steam app ID of the video game.
@@ -242,10 +242,18 @@ def fetchReviews(id: int, videogame: str, forceRefresh: bool = False) -> None:
     currentDirectory = os.path.dirname(os.path.abspath(__file__))
     dataDirectory = os.path.join(currentDirectory, "rawData")
 
-    url = f"https://store.steampowered.com/appreviews/{id}?json=1"
-    parameters = {"filter": "all", "language": "english", "num_per_page": 100}
+    reviewEnum = {"positive": 1, "negative": 2}
 
-    for reviewType in ["positive", "negative"]:
+    url = f"https://api.steampowered.com/IUserReviewsService/GetAppReviews/v1/"
+    parameters = {
+        "appid": id,
+        "filter": 0,  # Most helpful
+        "languages": ["english"],
+        "num_per_page": 100,
+        "day_range": 0,  # No time limit
+    }
+
+    for reviewType, reviewValue in reviewEnum.items():
 
         outputPath = os.path.join(
             dataDirectory,
@@ -254,24 +262,22 @@ def fetchReviews(id: int, videogame: str, forceRefresh: bool = False) -> None:
 
         if not os.path.exists(outputPath) or forceRefresh:
 
-            parameters["review_type"] = reviewType
-            response = requests.get(url, params=parameters)
+            parameters["review_type"] = reviewValue
+            response = requests.get(url, params={"input_json": json.dumps(parameters)})
             time.sleep(random.random())
 
             if response.status_code == 200:
-                data = response.json()
+                data = response.json()["response"]
 
-                if data["success"] == 1:
+                with open(outputPath, "w", encoding="utf-8") as file:
 
-                    with open(outputPath, "w", encoding="utf-8") as file:
-
-                        for review in data["reviews"]:
-                            important = {
-                                "score": float(review["weighted_vote_score"]),
-                                "review": review["review"],
-                            }
-                            json.dump(important, file, ensure_ascii=False)
-                            file.write("\n")
+                    for review in data["reviews"]:
+                        important = {
+                            "score": float(review["weighted_vote_score"]),
+                            "review": review["review"],
+                        }
+                        json.dump(important, file, ensure_ascii=False)
+                        file.write("\n")
 
 
 def fetchGameInfo(id: int, videogame: str, forceRefresh: bool = False) -> None:
