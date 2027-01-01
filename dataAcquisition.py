@@ -54,7 +54,7 @@ def updateVideogames() -> None:
     topSellersFile = os.path.join(currentDirectory, "topSellers.csv")
 
     with open(videogamesFile, "r", encoding="utf-8") as f:
-        videogames = json.load(f)
+        videogames: dict[str, str] = json.load(f)
 
     if os.path.exists(topSellersFile):
         df = pd.read_csv(topSellersFile)
@@ -139,18 +139,26 @@ def divideCategories() -> None:
     with open(
         os.path.join(currentDirectory, "videogames.json"), "r", encoding="utf-8"
     ) as f:
-        videogames = json.load(f)
+        videogames: dict[str, str] = json.load(f)
+    videogames: dict[int, str] = {int(k): v for k, v in videogames.items()}
+
     with open(os.path.join(currentDirectory, "dlcs.json"), "r", encoding="utf-8") as f:
-        dlcs = json.load(f)
+        dlcs: dict[str, str] = json.load(f)
+    dlcs: dict[int, str] = {int(k): v for k, v in dlcs.items()}
+
     with open(os.path.join(currentDirectory, "music.json"), "r", encoding="utf-8") as f:
-        music = json.load(f)
+        music: dict[str, str] = json.load(f)
+    music: dict[int, str] = {int(k): v for k, v in music.items()}
+
     with open(
         os.path.join(currentDirectory, "hardware.json"), "r", encoding="utf-8"
     ) as f:
-        hardware = json.load(f)
+        hardware: dict[str, str] = json.load(f)
+    hardware: dict[int, str] = {int(k): v for k, v in hardware.items()}
 
     with open(topSellersJsonPath, "r", encoding="utf-8") as f:
-        allItems = json.load(f)
+        allItems: dict[str, str] = json.load(f)
+    allItems: dict[int, str] = {int(k): v for k, v in allItems.items()}
 
     # Filter out items that are already classified
     classifiedIDs = (
@@ -324,9 +332,11 @@ def getAllGames(forceRefresh: bool = False) -> None:
     os.makedirs(os.path.join(currentDirectory, "rawData"), exist_ok=True)
 
     with open(videogamesPath, "r", encoding="utf-8") as file:
-        videogames = json.load(file)
+        videogames: dict[str, str] = json.load(file)
 
-    for videogame, id in tqdm.tqdm(
+    videogames: dict[int, str] = {int(k): v for k, v in videogames.items()}
+
+    for id, videogame in tqdm.tqdm(
         videogames.items(), desc="Fetching reviews and info"
     ):
         fetchReviews(id, videogame, forceRefresh=forceRefresh)
